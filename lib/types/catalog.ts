@@ -14,7 +14,29 @@ export type Category = {
   created_at: string
 }
 
+export type ProductImage = {
+  id: string
+  product_id: string
+  image_url: string
+  sort_order: number
+  created_at: string
+}
+
 export type Product = {
+  id: string
+  catalog_id: string
+  category_id: string
+  name: string
+  slug: string
+  description: string | null
+  /** Cover image: lowest sort_order in `images`, else the legacy column. */
+  image_url: string | null
+  images: ProductImage[]
+  created_at: string
+}
+
+/** Raw `products` row as returned by Supabase, including optional nested images. */
+export type ProductRow = {
   id: string
   catalog_id: string
   category_id: string
@@ -23,6 +45,32 @@ export type Product = {
   description: string | null
   image_url: string | null
   created_at: string
+  product_images?: ProductImage[] | null
+}
+
+export function shapeProduct(row: ProductRow): Product {
+  const images = [...(row.product_images ?? [])].sort((a, b) => {
+    if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order
+    return a.created_at.localeCompare(b.created_at)
+  })
+
+  return {
+    id: row.id,
+    catalog_id: row.catalog_id,
+    category_id: row.category_id,
+    name: row.name,
+    slug: row.slug,
+    description: row.description,
+    created_at: row.created_at,
+    images,
+    image_url: images[0]?.image_url ?? row.image_url ?? null,
+  }
+}
+
+export function getProductCoverUrl(
+  product: Pick<Product, 'image_url' | 'images'>,
+): string | null {
+  return product.images?.[0]?.image_url ?? product.image_url ?? null
 }
 
 export type SiteSetting = {

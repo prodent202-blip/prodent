@@ -4,8 +4,44 @@ import {
   DEFAULT_CONTACT_INFO,
   type ContactInfo,
 } from '@/lib/contact'
-import type { Catalog, Category, Product } from '@/lib/types/catalog'
+import {
+  shapeProduct,
+  type Catalog,
+  type Category,
+  type Product,
+  type ProductRow,
+} from '@/lib/types/catalog'
 import { createClient } from '@/lib/supabase/server'
+
+const PRODUCTS_WITH_IMAGES = '*, product_images(*)'
+
+async function fetchProducts(
+  filter: { column: 'category_id' | 'catalog_id'; value: string },
+): Promise<Product[]> {
+  const supabase = await createClient()
+  if (!supabase) return []
+
+  const withImages = await supabase
+    .from('products')
+    .select(PRODUCTS_WITH_IMAGES)
+    .eq(filter.column, filter.value)
+    .order('name')
+
+  if (!withImages.error) {
+    return ((withImages.data ?? []) as ProductRow[]).map(shapeProduct)
+  }
+
+  const fallback = await supabase
+    .from('products')
+    .select('*')
+    .eq(filter.column, filter.value)
+    .order('name')
+
+  if (fallback.error) throw fallback.error
+  return ((fallback.data ?? []) as ProductRow[]).map((row) =>
+    shapeProduct({ ...row, product_images: [] }),
+  )
+}
 
 export async function getCatalogs(): Promise<Catalog[]> {
   const supabase = await createClient()
@@ -67,17 +103,50 @@ export async function getCategoryBySlug(
 }
 
 export async function getProductsByCategoryId(categoryId: string): Promise<Product[]> {
-  const supabase = await createClient()
-  if (!supabase) return []
+  return fetchProducts({ column: 'category_id', value: categoryId })
+}
 
-  const { data, error } = await supabase
-    .from('products')
-    .select('*')
-    .eq('category_id', categoryId)
-    .order('name')
+export async function getProductsByCatalogId(catalogId: string): Promise<Product[]> {
+  return fetchProducts({ column: 'catalog_id', value: catalogId })
+}
 
-  if (error) throw error
-  return data ?? []
+export type CategoryWithProducts = Category & { products: Product[] }
+
+/** Full catalog (or one category) for PDF export. Returns null if not found. */
+export async function getCatalogExport(
+  catalogSlug: string,
+  categorySlug?: string,
+): Promise<{ catalog: Catalog; categories: CategoryWithProducts[] } | null> {
+  try {
+    const catalog = await getCatalogBySlug(catalogSlug)
+    if (!catalog) return null
+
+    if (categorySlug) {
+      const category = await getCategoryBySlug(catalog.id, categorySlug)
+      if (!category) return null
+      const products = await getProductsByCategoryId(category.id).catch(() => [])
+      return { catalog, categories: [{ ...category, products }] }
+    }
+
+    const categories = await getCategoriesByCatalogId(catalog.id).catch(() => [])
+    const products = await getProductsByCatalogId(catalog.id).catch(() => [])
+    const productsByCategory = new Map<string, Product[]>()
+    for (const product of products) {
+      const list = productsByCategory.get(product.category_id) ?? []
+      list.push(product)
+      productsByCategory.set(product.category_id, list)
+    }
+
+    return {
+      catalog,
+      categories: categories.map((category) => ({
+        ...category,
+        products: productsByCategory.get(category.id) ?? [],
+      })),
+    }
+  } catch {
+    return null
+  }
 }
 
 export async function getSiteSetting(key: string): Promise<string | null> {

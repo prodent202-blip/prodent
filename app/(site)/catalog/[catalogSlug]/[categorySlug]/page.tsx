@@ -9,6 +9,7 @@ import {
 import { SectionHeading } from '@/components/section-heading'
 import { CatalogBreadcrumb } from '@/components/catalog/breadcrumb'
 import { ProductGrid } from '@/components/catalog/product-grid'
+import { DownloadPdfButton } from '@/components/catalog/download-pdf-button'
 import { Reveal } from '@/components/reveal'
 
 type PageProps = {
@@ -50,11 +51,16 @@ export default async function CategoryProductsPage({ params }: PageProps) {
           ]}
           className="mb-6"
         />
-        <SectionHeading
-          align="left"
-          title={category.name}
-          description={`Products in ${catalog.name}. Enquire on WhatsApp for pricing and availability.`}
-        />
+        <div className="flex flex-col items-start gap-6">
+          <SectionHeading
+            align="left"
+            title={category.name}
+            description={`Products in ${catalog.name}. Enquire on WhatsApp for pricing and availability.`}
+          />
+          <DownloadPdfButton
+            href={`/api/pdf/catalog/${catalog.slug}/${category.slug}`}
+          />
+        </div>
       </Reveal>
 
       <div className="mt-12">

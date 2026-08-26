@@ -5,6 +5,7 @@ import { getCatalogBySlug, getCategoriesByCatalogId } from '@/lib/supabase/queri
 import { SectionHeading } from '@/components/section-heading'
 import { CatalogBreadcrumb } from '@/components/catalog/breadcrumb'
 import { CategoryCard } from '@/components/catalog/category-card'
+import { DownloadPdfButton } from '@/components/catalog/download-pdf-button'
 import { Reveal } from '@/components/reveal'
 
 type PageProps = {
@@ -38,11 +39,14 @@ export default async function CatalogCategoriesPage({ params }: PageProps) {
           ]}
           className="mb-6"
         />
-        <SectionHeading
-          align="left"
-          title={catalog.name}
-          description={catalog.description ?? 'Browse categories in this catalog.'}
-        />
+        <div className="flex flex-col items-start gap-6">
+          <SectionHeading
+            align="left"
+            title={catalog.name}
+            description={catalog.description ?? 'Browse categories in this catalog.'}
+          />
+          <DownloadPdfButton href={`/api/pdf/catalog/${catalog.slug}`} />
+        </div>
       </Reveal>
 
       {categories.length > 0 ? (

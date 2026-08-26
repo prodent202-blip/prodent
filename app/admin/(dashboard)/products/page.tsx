@@ -2,13 +2,27 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AdminField, adminInputClass, adminTextareaClass } from '@/components/admin/admin-field'
-import type { Catalog, Category, Product } from '@/lib/types/catalog'
+import {
+  getProductCoverUrl,
+  type Catalog,
+  type Category,
+  type Product,
+  type ProductWithRelations,
+} from '@/lib/types/catalog'
 
-type ProductWithRelations = Product & {
-  category: Pick<Category, 'id' | 'name' | 'slug'>
-  catalog: Pick<Catalog, 'id' | 'name' | 'slug'>
+type FormImage = {
+  url: string
+}
+
+function imagesFromProduct(product: Product): FormImage[] {
+  if (product.images?.length) {
+    return product.images.map((img) => ({ url: img.image_url }))
+  }
+  if (product.image_url) return [{ url: product.image_url }]
+  return []
 }
 
 export default function AdminProductsPage() {
@@ -19,7 +33,7 @@ export default function AdminProductsPage() {
   const [description, setDescription] = useState('')
   const [catalogId, setCatalogId] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
+  const [images, setImages] = useState<FormImage[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -57,30 +71,55 @@ export default function AdminProductsPage() {
   function resetForm() {
     setName('')
     setDescription('')
-    setImageUrl('')
+    setImages([])
     setEditingId(null)
     setError('')
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
 
     setUploading(true)
     setError('')
 
-    const formData = new FormData()
-    formData.append('file', file)
+    const uploaded: FormImage[] = []
+    for (const file of files) {
+      const formData = new FormData()
+      formData.append('file', file)
 
-    const res = await fetch('/api/admin/upload', { method: 'POST', body: formData })
-    if (res.ok) {
-      const { url } = await res.json()
-      setImageUrl(url)
-    } else {
-      const data = await res.json()
-      setError(data.error || 'Upload failed')
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: formData })
+      if (res.ok) {
+        const { url } = await res.json()
+        uploaded.push({ url })
+      } else {
+        const data = await res.json()
+        setError(data.error || 'Upload failed')
+        break
+      }
+    }
+
+    if (uploaded.length > 0) {
+      setImages((prev) => [...prev, ...uploaded])
     }
     setUploading(false)
+  }
+
+  function removeImage(index: number) {
+    setImages((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  function moveImage(index: number, direction: -1 | 1) {
+    setImages((prev) => {
+      const nextIndex = index + direction
+      if (nextIndex < 0 || nextIndex >= prev.length) return prev
+      const next = [...prev]
+      const tmp = next[index]
+      next[index] = next[nextIndex]
+      next[nextIndex] = tmp
+      return next
+    })
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -92,7 +131,7 @@ export default function AdminProductsPage() {
       description,
       catalog_id: catalogId,
       category_id: categoryId,
-      image_url: imageUrl,
+      image_urls: images.map((img) => img.url),
       ...(editingId ? { id: editingId } : {}),
     }
 
@@ -127,7 +166,7 @@ export default function AdminProductsPage() {
     setDescription(product.description || '')
     setCatalogId(product.catalog_id)
     setCategoryId(product.category_id)
-    setImageUrl(product.image_url || '')
+    setImages(imagesFromProduct(product))
   }
 
   return (
@@ -170,13 +209,65 @@ export default function AdminProductsPage() {
         <AdminField label="Description">
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} className={adminTextareaClass} />
         </AdminField>
-        <AdminField label="Product image">
-          <input type="file" accept="image/*" onChange={handleUpload} className="text-sm" />
+        <AdminField label="Product images">
+          <input type="file" accept="image/*" multiple onChange={handleUpload} className="text-sm" />
           {uploading ? <p className="text-xs text-muted-foreground">Uploading...</p> : null}
-          {imageUrl ? (
-            <div className="relative mt-2 aspect-video w-40 overflow-hidden rounded-lg border border-border">
-              <Image src={imageUrl} alt="Preview" fill className="object-cover" />
-            </div>
+          <p className="text-xs text-muted-foreground">
+            The first image is the cover. Use the arrows to reorder.
+          </p>
+          {images.length > 0 ? (
+            <ul className="mt-2 flex flex-col gap-2">
+              {images.map((image, index) => (
+                <li
+                  key={`${image.url}-${index}`}
+                  className="flex items-center gap-3 rounded-lg border border-border p-2"
+                >
+                  <div className="relative size-16 shrink-0 overflow-hidden rounded-md border border-border">
+                    <Image src={image.url} alt={`Image ${index + 1}`} fill className="object-cover" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {index === 0 ? (
+                      <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                        Cover
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Image {index + 1}</span>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="outline"
+                      onClick={() => moveImage(index, -1)}
+                      disabled={index === 0}
+                      aria-label="Move image up"
+                    >
+                      <ChevronUp />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="outline"
+                      onClick={() => moveImage(index, 1)}
+                      disabled={index === images.length - 1}
+                      aria-label="Move image down"
+                    >
+                      <ChevronDown />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="destructive"
+                      onClick={() => removeImage(index)}
+                      aria-label="Remove image"
+                    >
+                      <X />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </AdminField>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -197,31 +288,36 @@ export default function AdminProductsPage() {
           <p className="text-muted-foreground">No products yet.</p>
         ) : (
           <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
-            {products.map((product) => (
-              <li key={product.id} className="flex items-center justify-between gap-4 p-4">
-                <div className="flex items-center gap-4">
-                  {product.image_url ? (
-                    <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border">
-                      <Image src={product.image_url} alt={product.name} fill className="object-cover" />
+            {products.map((product) => {
+              const coverUrl = getProductCoverUrl(product)
+              const extraCount = Math.max((product.images?.length ?? 0) - 1, 0)
+              return (
+                <li key={product.id} className="flex items-center justify-between gap-4 p-4">
+                  <div className="flex items-center gap-4">
+                    {coverUrl ? (
+                      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border">
+                        <Image src={coverUrl} alt={product.name} fill className="object-cover" />
+                      </div>
+                    ) : null}
+                    <div>
+                      <p className="font-medium text-foreground">{product.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {product.catalog?.name} · {product.category?.name}
+                        {extraCount > 0 ? ` · +${extraCount} more image${extraCount === 1 ? '' : 's'}` : ''}
+                      </p>
                     </div>
-                  ) : null}
-                  <div>
-                    <p className="font-medium text-foreground">{product.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {product.catalog?.name} · {product.category?.name}
-                    </p>
                   </div>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <Button size="sm" variant="outline" onClick={() => startEdit(product)}>
-                    Edit
-                  </Button>
-                  <Button size="sm" variant="destructive" onClick={() => handleDelete(product.id)}>
-                    Delete
-                  </Button>
-                </div>
-              </li>
-            ))}
+                  <div className="flex shrink-0 gap-2">
+                    <Button size="sm" variant="outline" onClick={() => startEdit(product)}>
+                      Edit
+                    </Button>
+                    <Button size="sm" variant="destructive" onClick={() => handleDelete(product.id)}>
+                      Delete
+                    </Button>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>
