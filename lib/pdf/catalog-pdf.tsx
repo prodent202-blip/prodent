@@ -122,29 +122,26 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  productRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 14,
-    paddingBottom: 14,
+  productCard: {
+    marginBottom: 18,
+    paddingBottom: 18,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    alignItems: 'flex-start',
   },
   productImage: {
-    width: 72,
-    height: 72,
+    width: '100%',
+    height: 176,
     objectFit: 'cover',
   },
   productImagePlaceholder: {
-    width: 72,
-    height: 72,
+    width: '100%',
+    height: 176,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
   },
   productText: {
-    flex: 1,
+    marginTop: 10,
     gap: 4,
   },
   productName: {
@@ -206,8 +203,9 @@ export function CatalogPdfDocument({
                 category.products.map((product, productIndex) => (
                   <View
                     key={`${product.name}-${productIndex}`}
-                    style={styles.productRow}
+                    style={styles.productCard}
                     wrap={false}
+                    minPresenceAhead={200}
                   >
                     {product.imageSrc ? (
                       <Image src={product.imageSrc} style={styles.productImage} />

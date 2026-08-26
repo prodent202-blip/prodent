@@ -5,7 +5,7 @@ import { getProductCoverUrl } from '@/lib/types/catalog'
 
 const PRODUCT_IMAGE_MAX_BYTES = 400_000
 const LOGO_MAX_BYTES = 1_500_000
-const PRODUCT_IMAGE_WIDTH = 360
+const PRODUCT_IMAGE_WIDTH = 720
 
 function toConstrainedImageUrl(url: string, width: number): string {
   try {
