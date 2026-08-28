@@ -110,6 +110,36 @@ export async function getProductsByCatalogId(catalogId: string): Promise<Product
   return fetchProducts({ column: 'catalog_id', value: catalogId })
 }
 
+export async function getProductBySlug(
+  categoryId: string,
+  slug: string,
+): Promise<Product | null> {
+  const supabase = await createClient()
+  if (!supabase) return null
+
+  const withImages = await supabase
+    .from('products')
+    .select(PRODUCTS_WITH_IMAGES)
+    .eq('category_id', categoryId)
+    .eq('slug', slug)
+    .maybeSingle()
+
+  if (!withImages.error) {
+    return withImages.data ? shapeProduct(withImages.data as ProductRow) : null
+  }
+
+  const fallback = await supabase
+    .from('products')
+    .select('*')
+    .eq('category_id', categoryId)
+    .eq('slug', slug)
+    .maybeSingle()
+
+  if (fallback.error) throw fallback.error
+  if (!fallback.data) return null
+  return shapeProduct({ ...(fallback.data as ProductRow), product_images: [] })
+}
+
 export type CategoryWithProducts = Category & { products: Product[] }
 
 /** Full catalog (or one category) for PDF export. Returns null if not found. */

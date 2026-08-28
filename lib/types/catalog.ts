@@ -73,6 +73,13 @@ export function getProductCoverUrl(
   return product.images?.[0]?.image_url ?? product.image_url ?? null
 }
 
+export function getProductImageUrls(product: Product): string[] {
+  if (product.images?.length) {
+    return product.images.map((img) => img.image_url)
+  }
+  return product.image_url ? [product.image_url] : []
+}
+
 export type SiteSetting = {
   key: string
   value: string

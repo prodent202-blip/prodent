@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { AdminField, adminInputClass, adminTextareaClass } from '@/components/admin/admin-field'
+import { AdminField, adminInputClass } from '@/components/admin/admin-field'
+import { ProductDescriptionEditor } from '@/components/admin/product-description-editor'
 import {
   getProductCoverUrl,
   type Catalog,
@@ -173,7 +174,7 @@ export default function AdminProductsPage() {
     <div>
       <h1 className="text-2xl font-bold text-foreground">Products</h1>
 
-      <form onSubmit={handleSubmit} className="mt-6 max-w-lg space-y-4 rounded-2xl border border-border bg-card p-6">
+      <form onSubmit={handleSubmit} className="mt-6 max-w-2xl space-y-4 rounded-2xl border border-border bg-card p-6">
         <h2 className="font-semibold">{editingId ? 'Edit product' : 'New product'}</h2>
         <AdminField label="Catalog">
           <select
@@ -206,9 +207,14 @@ export default function AdminProductsPage() {
         <AdminField label="Name">
           <input value={name} onChange={(e) => setName(e.target.value)} className={adminInputClass} required />
         </AdminField>
-        <AdminField label="Description">
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} className={adminTextareaClass} />
-        </AdminField>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-foreground">Description</span>
+          <ProductDescriptionEditor
+            key={editingId ?? 'new'}
+            value={description}
+            onChange={setDescription}
+          />
+        </div>
         <AdminField label="Product images">
           <input type="file" accept="image/*" multiple onChange={handleUpload} className="text-sm" />
           {uploading ? <p className="text-xs text-muted-foreground">Uploading...</p> : null}

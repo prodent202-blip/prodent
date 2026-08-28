@@ -6,23 +6,30 @@ import type { ContactInfo } from '@/lib/contact'
 import type { Product } from '@/lib/types/catalog'
 import { CatalogProductCard } from '@/components/catalog/catalog-product-card'
 import { Reveal } from '@/components/reveal'
+import { htmlToPlainText } from '@/lib/html'
 
 type ProductGridProps = {
   products: Product[]
   contact: ContactInfo
+  catalogSlug: string
+  categorySlug: string
 }
 
-export function ProductGrid({ products, contact }: ProductGridProps) {
+export function ProductGrid({
+  products,
+  contact,
+  catalogSlug,
+  categorySlug,
+}: ProductGridProps) {
   const [query, setQuery] = useState('')
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return products
-    return products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.description?.toLowerCase().includes(q) ?? false),
-    )
+    return products.filter((p) => {
+      const description = htmlToPlainText(p.description).toLowerCase()
+      return p.name.toLowerCase().includes(q) || description.includes(q)
+    })
   }, [products, query])
 
   return (
@@ -42,7 +49,12 @@ export function ProductGrid({ products, contact }: ProductGridProps) {
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((product, i) => (
             <Reveal as="li" key={product.id} delay={i * 60} className="h-full">
-              <CatalogProductCard product={product} contact={contact} />
+              <CatalogProductCard
+                product={product}
+                contact={contact}
+                catalogSlug={catalogSlug}
+                categorySlug={categorySlug}
+              />
             </Reveal>
           ))}
         </ul>

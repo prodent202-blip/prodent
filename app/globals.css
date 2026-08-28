@@ -203,3 +203,73 @@
     transition: none;
   }
 }
+
+.product-prose {
+  max-width: 42rem;
+}
+
+.product-prose h3 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--foreground);
+}
+
+.product-prose h4 {
+  margin-top: 1rem;
+  margin-bottom: 0.4rem;
+  font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.product-prose p {
+  margin-bottom: 0.75rem;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+}
+
+.product-prose ul,
+.product-prose ol {
+  margin-bottom: 0.75rem;
+  padding-left: 1.25rem;
+  color: var(--muted-foreground);
+}
+
+.product-prose ul {
+  list-style: disc;
+}
+
+.product-prose ol {
+  list-style: decimal;
+}
+
+.product-prose li {
+  margin-bottom: 0.25rem;
+  line-height: 1.65;
+}
+
+.product-prose a {
+  font-weight: 600;
+  color: var(--primary);
+  text-underline-offset: 2px;
+}
+
+.product-prose a:hover {
+  text-decoration: underline;
+}
+
+.product-prose strong,
+.product-prose b {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.product-prose em,
+.product-prose i {
+  font-style: italic;
+}

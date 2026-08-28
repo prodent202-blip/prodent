@@ -7,6 +7,7 @@ import {
   replaceProductImages,
 } from '@/lib/supabase/admin-queries'
 import { slugify } from '@/lib/slugify'
+import { sanitizeProductHtml } from '@/lib/html'
 
 function parseImageUrls(body: {
   image_urls?: unknown
@@ -22,6 +23,11 @@ function parseImageUrls(body: {
   }
   if (body.image_url === null) return []
   return undefined
+}
+
+function parseDescription(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  return sanitizeProductHtml(value)
 }
 
 export async function GET() {
@@ -59,7 +65,7 @@ export async function POST(request: Request) {
     .insert({
       name: name.trim(),
       slug: slugify(name),
-      description: description?.trim() || null,
+      description: parseDescription(description),
       catalog_id,
       category_id,
       image_url: imageUrls[0] ?? null,
@@ -102,7 +108,7 @@ export async function PUT(request: Request) {
     .update({
       name: name.trim(),
       slug: slugify(name),
-      description: description?.trim() || null,
+      description: parseDescription(description),
       catalog_id,
       category_id,
       ...(imageUrls ? { image_url: imageUrls[0] ?? null } : {}),

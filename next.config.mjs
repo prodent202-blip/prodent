@@ -3,7 +3,7 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  serverExternalPackages: ['@react-pdf/renderer'],
+  serverExternalPackages: ['@react-pdf/renderer', 'isomorphic-dompurify', 'jsdom'],
   images: {
     unoptimized: true,
     remotePatterns: [

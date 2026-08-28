@@ -64,7 +64,12 @@ export default async function CategoryProductsPage({ params }: PageProps) {
       </Reveal>
 
       <div className="mt-12">
-        <ProductGrid products={products} contact={contact} />
+        <ProductGrid
+          products={products}
+          contact={contact}
+          catalogSlug={catalog.slug}
+          categorySlug={category.slug}
+        />
       </div>
     </div>
   )
