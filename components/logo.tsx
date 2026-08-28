@@ -6,14 +6,16 @@ import { siteConfig } from '@/lib/site-config'
 type LogoProps = {
   /** Sized for a horizontal logo. Swap /public/prodent-logo.png with your own. */
   className?: string
+  imageClassName?: string
+  href?: string
   priority?: boolean
 }
 
-export function Logo({ className, priority = false }: LogoProps) {
+export function Logo({ className, imageClassName, href = '/', priority = false }: LogoProps) {
   return (
     <Link
-      href="/"
-      aria-label={`${siteConfig.name} — home`}
+      href={href}
+      aria-label={href === '/' ? `${siteConfig.name} — home` : `${siteConfig.name} Admin`}
       className={cn(
         'inline-flex items-center rounded-md transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,
@@ -25,7 +27,7 @@ export function Logo({ className, priority = false }: LogoProps) {
         width={200}
         height={64}
         priority={priority}
-        className="h-11 w-auto object-contain sm:h-12"
+        className={cn('h-11 w-auto object-contain sm:h-12', imageClassName)}
       />
     </Link>
   )

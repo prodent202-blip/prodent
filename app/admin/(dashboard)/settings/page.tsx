@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { AdminField, adminInputClass, adminTextareaClass } from '@/components/admin/admin-field'
+import {
+  AdminField,
+  adminCardClass,
+  adminHeaderButtonClass,
+  adminInputClass,
+  adminTextareaClass,
+} from '@/components/admin/admin-field'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import {
   CONTACT_SETTING_KEYS,
   DEFAULT_CONTACT_INFO,
@@ -118,19 +125,17 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-        <p className="mt-2 text-muted-foreground">
-          Manage contact details shown on the public site and update your admin password.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Settings"
+        description="Manage contact details shown on the public site and update your admin password."
+      />
 
-      <form
-        onSubmit={handleContactSubmit}
-        className="max-w-2xl space-y-4 rounded-2xl border border-border bg-card p-6"
-      >
-        <h2 className="text-lg font-semibold text-foreground">Contact information</h2>
+      <form onSubmit={handleContactSubmit} className={`${adminCardClass} max-w-2xl space-y-5 p-5 sm:p-6`}>
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Contact information</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Shown on the public site and in WhatsApp links.</p>
+        </div>
 
         <AdminField label="Email">
           <input
@@ -186,7 +191,8 @@ export default function AdminSettingsPage() {
           />
         </AdminField>
 
-        <AdminField label="Map embed URL">
+        <div className="space-y-4 border-t border-border pt-5">
+          <AdminField label="Map embed URL">
           <textarea
             value={mapEmbedUrl}
             onChange={(e) => setMapEmbedUrl(e.target.value)}
@@ -196,7 +202,7 @@ export default function AdminSettingsPage() {
           />
         </AdminField>
 
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="overflow-hidden rounded-lg border border-border">
           <iframe
             title="Map preview"
             src={mapEmbedUrl}
@@ -206,22 +212,20 @@ export default function AdminSettingsPage() {
             loading="lazy"
           />
         </div>
+        </div>
 
         {contactMessage ? <p className="text-sm text-muted-foreground">{contactMessage}</p> : null}
 
-        <Button type="submit" disabled={savingContact}>
+        <Button type="submit" className={adminHeaderButtonClass} disabled={savingContact}>
           {savingContact ? 'Saving...' : 'Save contact settings'}
         </Button>
       </form>
 
-      <form
-        onSubmit={handlePasswordSubmit}
-        className="max-w-2xl space-y-4 rounded-2xl border border-border bg-card p-6"
-      >
-        <h2 className="text-lg font-semibold text-foreground">Change password</h2>
-        <p className="text-sm text-muted-foreground">
-          Use a strong password with at least 8 characters.
-        </p>
+      <form onSubmit={handlePasswordSubmit} className={`${adminCardClass} max-w-2xl space-y-5 p-5 sm:p-6`}>
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Change password</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Use a strong password with at least 8 characters.</p>
+        </div>
 
         <AdminField label="Current password">
           <input
@@ -262,7 +266,7 @@ export default function AdminSettingsPage() {
           <p className="text-sm text-muted-foreground">{passwordMessage}</p>
         ) : null}
 
-        <Button type="submit" disabled={savingPassword}>
+        <Button type="submit" className={adminHeaderButtonClass} disabled={savingPassword}>
           {savingPassword ? 'Updating...' : 'Update password'}
         </Button>
       </form>

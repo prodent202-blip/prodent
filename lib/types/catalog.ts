@@ -80,6 +80,52 @@ export function getProductImageUrls(product: Product): string[] {
   return product.image_url ? [product.image_url] : []
 }
 
+export type ProductSpec = {
+  label: string
+  value: string
+}
+
+/** Optional structured spec columns — not on the admin form yet. */
+export type ProductSpecFields = {
+  spec_material?: string | null
+  spec_sterilization?: string | null
+  spec_handle?: string | null
+  spec_sizes?: string | null
+  spec_size?: string | null
+  spec_origin?: string | null
+  spec_length?: string | null
+  spec_packaging?: string | null
+  badges?: string[] | null
+}
+
+/**
+ * Specs for the PDP table. Hide the table (or individual rows) when empty.
+ * Future admin fields: spec_material, spec_sterilization, spec_handle,
+ * spec_sizes, spec_origin (plus optional spec_length / spec_packaging).
+ */
+export function getProductSpecs(product: Product & ProductSpecFields): ProductSpec[] {
+  const entries: Array<[string, string | null | undefined]> = [
+    ['Material', product.spec_material],
+    ['Sterilization', product.spec_sterilization],
+    ['Handle Design', product.spec_handle],
+    ['Included Tips / Sizes', product.spec_sizes ?? product.spec_size],
+    ['Origin', product.spec_origin],
+    ['Length', product.spec_length],
+    ['Packaging', product.spec_packaging],
+  ]
+
+  return entries
+    .filter((entry): entry is [string, string] => Boolean(entry[1]?.trim()))
+    .map(([label, value]) => ({ label, value: value.trim() }))
+}
+
+export function getProductBadges(product: Product & ProductSpecFields): string[] {
+  if (product.badges?.length) {
+    return product.badges.map((b) => b.trim()).filter(Boolean)
+  }
+  return []
+}
+
 export type SiteSetting = {
   key: string
   value: string

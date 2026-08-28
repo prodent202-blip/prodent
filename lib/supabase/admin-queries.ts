@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { CONTACT_SETTING_KEYS, DEFAULT_CONTACT_INFO } from '@/lib/contact'
 import {
   shapeProduct,
   type Catalog,
@@ -103,6 +104,39 @@ export async function getAllSiteSettings(): Promise<{ key: string; value: string
 
   if (error) throw error
   return data ?? []
+}
+
+export type AdminDashboardStats = {
+  catalogs: number | null
+  categories: number | null
+  products: number | null
+  contactEmail: string
+}
+
+export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
+  try {
+    const supabase = createAdminClient()
+    const [catalogs, categories, products, emailRow] = await Promise.all([
+      supabase.from('catalogs').select('*', { count: 'exact', head: true }),
+      supabase.from('categories').select('*', { count: 'exact', head: true }),
+      supabase.from('products').select('*', { count: 'exact', head: true }),
+      supabase.from('site_settings').select('value').eq('key', CONTACT_SETTING_KEYS.email).maybeSingle(),
+    ])
+
+    return {
+      catalogs: catalogs.error ? null : (catalogs.count ?? 0),
+      categories: categories.error ? null : (categories.count ?? 0),
+      products: products.error ? null : (products.count ?? 0),
+      contactEmail: emailRow.data?.value?.trim() || DEFAULT_CONTACT_INFO.email,
+    }
+  } catch {
+    return {
+      catalogs: null,
+      categories: null,
+      products: null,
+      contactEmail: DEFAULT_CONTACT_INFO.email,
+    }
+  }
 }
 
 export async function replaceProductImages(productId: string, urls: string[]): Promise<void> {

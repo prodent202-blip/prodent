@@ -78,6 +78,26 @@ export const features: Feature[] = [
   },
 ]
 
+/** Static copy used on the product detail page (enquiry model, no inventory claims). */
+export const pdpContent = {
+  trustLine: 'Imported from Pakistan  ·  Trusted in Mauritius',
+  badges: [
+    { id: 'origin', label: 'Imported from Pakistan' },
+    { id: 'grade', label: 'Surgical Grade Steel' },
+    { id: 'local', label: 'Distributed in Mauritius' },
+  ] as const,
+  availabilityNote:
+    'Available for clinics and dental practices across Mauritius — WhatsApp us for pricing and availability.',
+  whyPakistan: {
+    title: 'Why Pakistan-Crafted?',
+    body: 'Sialkot, Pakistan is a global center for surgical and dental instrument craftsmanship, with a manufacturing heritage spanning generations. Prodent sources directly from trusted manufacturers in this tradition, so Mauritian clinics get medical-grade precision without sourcing overseas themselves.',
+  },
+  mauritianPresence: {
+    title: 'Our Mauritian Presence',
+    body: 'Based in Grand Baie, Prodent supports dentists, clinics, and surgical buyers across Mauritius with direct local service that is easy to reach. WhatsApp us with what you need — we confirm stock, lead times, and pricing before you commit, with no obligation and no guesswork on availability.',
+  },
+} as const
+
 export const socialLinks: SocialLink[] = [
   {
     platform: 'facebook',

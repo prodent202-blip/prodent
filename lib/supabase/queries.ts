@@ -140,6 +140,57 @@ export async function getProductBySlug(
   return shapeProduct({ ...(fallback.data as ProductRow), product_images: [] })
 }
 
+export type RelatedProduct = Product & { categorySlug: string; categoryName: string }
+
+export async function getRelatedProducts(options: {
+  productId: string
+  categoryId: string
+  catalogId: string
+  categorySlug: string
+  categoryName: string
+  limit?: number
+}): Promise<RelatedProduct[]> {
+  const limit = options.limit ?? 4
+  const seen = new Set<string>([options.productId])
+  const related: RelatedProduct[] = []
+
+  const inCategory = (await getProductsByCategoryId(options.categoryId).catch(() => [])).filter(
+    (p) => p.id !== options.productId,
+  )
+
+  for (const product of inCategory) {
+    if (related.length >= limit) break
+    related.push({
+      ...product,
+      categorySlug: options.categorySlug,
+      categoryName: options.categoryName,
+    })
+    seen.add(product.id)
+  }
+
+  if (related.length < limit) {
+    const inCatalog = (await getProductsByCatalogId(options.catalogId).catch(() => [])).filter(
+      (p) => !seen.has(p.id),
+    )
+    const categories = await getCategoriesByCatalogId(options.catalogId).catch(() => [])
+    const byId = new Map(categories.map((c) => [c.id, c]))
+
+    for (const product of inCatalog) {
+      if (related.length >= limit) break
+      const category = byId.get(product.category_id)
+      if (!category) continue
+      related.push({
+        ...product,
+        categorySlug: category.slug,
+        categoryName: category.name,
+      })
+      seen.add(product.id)
+    }
+  }
+
+  return related.length >= 2 ? related : []
+}
+
 export type CategoryWithProducts = Category & { products: Product[] }
 
 /** Full catalog (or one category) for PDF export. Returns null if not found. */

@@ -1,27 +1,47 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BookOpen, FolderOpen, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { AdminField, adminInputClass, adminTextareaClass } from '@/components/admin/admin-field'
-import type { Catalog } from '@/lib/types/catalog'
+import { AdminField, adminHeaderButtonClass, adminInputClass, adminTextareaClass } from '@/components/admin/admin-field'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { AdminFormDialog } from '@/components/admin/admin-form-dialog'
+import { AdminDataTable, AdminNameCell, TruncatedCell } from '@/components/admin/data-table'
+import { AdminStatCards } from '@/components/admin/admin-stat-cards'
+import type { Catalog, Category } from '@/lib/types/catalog'
 
 export default function AdminCatalogsPage() {
   const [catalogs, setCatalogs] = useState<Catalog[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   async function load() {
-    const res = await fetch('/api/admin/catalogs')
-    if (res.ok) setCatalogs(await res.json())
+    const [catalogRes, categoryRes] = await Promise.all([
+      fetch('/api/admin/catalogs'),
+      fetch('/api/admin/categories'),
+    ])
+    if (catalogRes.ok) setCatalogs(await catalogRes.json())
+    if (categoryRes.ok) setCategories(await categoryRes.json())
     setLoading(false)
   }
 
   useEffect(() => {
     load()
   }, [])
+
+  const categoryCountByCatalog = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const category of categories) {
+      map.set(category.catalog_id, (map.get(category.catalog_id) ?? 0) + 1)
+    }
+    return map
+  }, [categories])
 
   function resetForm() {
     setName('')
@@ -30,9 +50,21 @@ export default function AdminCatalogsPage() {
     setError('')
   }
 
+  function closeForm() {
+    resetForm()
+    setFormOpen(false)
+    setSaving(false)
+  }
+
+  function requestClose() {
+    if (saving) return
+    closeForm()
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    setSaving(true)
 
     const body = { name, description, ...(editingId ? { id: editingId } : {}) }
     const res = await fetch('/api/admin/catalogs', {
@@ -42,82 +74,129 @@ export default function AdminCatalogsPage() {
     })
 
     if (res.ok) {
-      resetForm()
+      closeForm()
       load()
     } else {
       const data = await res.json()
       setError(data.error || 'Failed to save')
+      setSaving(false)
     }
-  }
-
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this catalog and all its categories and products?')) return
-    await fetch('/api/admin/catalogs', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id }),
-    })
-    load()
   }
 
   function startEdit(catalog: Catalog) {
     setEditingId(catalog.id)
     setName(catalog.name)
     setDescription(catalog.description || '')
+    setError('')
+    setFormOpen(true)
   }
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-foreground">Catalogs</h1>
+  const searchFilter = useCallback((catalog: Catalog, query: string) => {
+    const haystack = [catalog.name, catalog.slug, catalog.description ?? ''].join(' ').toLowerCase()
+    return haystack.includes(query)
+  }, [])
 
-      <form onSubmit={handleSubmit} className="mt-6 max-w-lg space-y-4 rounded-2xl border border-border bg-card p-6">
-        <h2 className="font-semibold">{editingId ? 'Edit catalog' : 'New catalog'}</h2>
-        <AdminField label="Name">
-          <input value={name} onChange={(e) => setName(e.target.value)} className={adminInputClass} required />
-        </AdminField>
-        <AdminField label="Description">
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} className={adminTextareaClass} />
-        </AdminField>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <div className="flex gap-2">
-          <Button type="submit">{editingId ? 'Update' : 'Create'}</Button>
-          {editingId ? (
-            <Button type="button" variant="outline" onClick={resetForm}>
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-8">
+      <AdminPageHeader
+        title="Catalog Management"
+        description="Manage high-level product catalogs and distribution lines."
+        action={
+          <Button type="button" className={adminHeaderButtonClass} onClick={() => setFormOpen(true)}>
+            <Plus /> Add catalog
+          </Button>
+        }
+      />
+
+      <AdminStatCards
+        items={[
+          { label: 'Total catalogs', value: catalogs.length, icon: BookOpen, tone: 'navy' },
+          { label: 'Total categories', value: categories.length, icon: FolderOpen, tone: 'blue' },
+        ]}
+      />
+
+      <AdminDataTable
+        columns={[
+          {
+            id: 'name',
+            header: 'Catalog name',
+            sortable: true,
+            sortValue: (row) => row.name,
+            cell: (row) => (
+              <AdminNameCell icon={BookOpen} title={row.name} subtitle={`/${row.slug}`} />
+            ),
+          },
+          {
+            id: 'description',
+            header: 'Description',
+            cell: (row) => <TruncatedCell text={row.description} lines={1} />,
+          },
+          {
+            id: 'categories',
+            header: 'Categories',
+            sortable: true,
+            sortValue: (row) => categoryCountByCatalog.get(row.id) ?? 0,
+            cell: (row) => (
+              <span className="font-medium text-foreground">{categoryCountByCatalog.get(row.id) ?? 0}</span>
+            ),
+          },
+        ]}
+        data={catalogs}
+        getRowId={(row) => row.id}
+        loading={loading}
+        searchPlaceholder="Search catalogs..."
+        searchFilter={searchFilter}
+        itemLabel="catalogs"
+        emptyMessage="No catalogs yet — click Add catalog."
+        onEdit={startEdit}
+        onDelete={async (catalog) => {
+          await fetch('/api/admin/catalogs', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: catalog.id }),
+          })
+          load()
+        }}
+        deleteTitle="Delete this catalog?"
+        deleteDescription={(catalog) =>
+          `Delete “${catalog.name}” and all of its categories and products? This cannot be undone.`
+        }
+      />
+
+      <AdminFormDialog
+        open={formOpen}
+        title={editingId ? 'Edit catalog' : 'New catalog'}
+        onClose={requestClose}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <AdminField label="Name">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={adminInputClass}
+              required
+              disabled={saving}
+            />
+          </AdminField>
+          <AdminField label="Description">
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={adminTextareaClass}
+              disabled={saving}
+            />
+          </AdminField>
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <div className="flex gap-2">
+            <Button type="submit" className={adminHeaderButtonClass} disabled={saving}>
+              {saving ? (editingId ? 'Saving...' : 'Creating...') : editingId ? 'Update' : 'Create'}
+            </Button>
+            <Button type="button" variant="outline" className={adminHeaderButtonClass} onClick={requestClose} disabled={saving}>
               Cancel
             </Button>
-          ) : null}
-        </div>
-      </form>
-
-      <div className="mt-8">
-        {loading ? (
-          <p className="text-muted-foreground">Loading...</p>
-        ) : catalogs.length === 0 ? (
-          <p className="text-muted-foreground">No catalogs yet.</p>
-        ) : (
-          <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
-            {catalogs.map((catalog) => (
-              <li key={catalog.id} className="flex items-center justify-between gap-4 p-4">
-                <div>
-                  <p className="font-medium text-foreground">{catalog.name}</p>
-                  {catalog.description ? (
-                    <p className="text-sm text-muted-foreground">{catalog.description}</p>
-                  ) : null}
-                  <p className="text-xs text-muted-foreground">/{catalog.slug}</p>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <Button size="sm" variant="outline" onClick={() => startEdit(catalog)}>
-                    Edit
-                  </Button>
-                  <Button size="sm" variant="destructive" onClick={() => handleDelete(catalog.id)}>
-                    Delete
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+          </div>
+        </form>
+      </AdminFormDialog>
     </div>
   )
 }

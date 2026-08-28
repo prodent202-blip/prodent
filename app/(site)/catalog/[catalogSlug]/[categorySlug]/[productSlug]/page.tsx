@@ -4,11 +4,18 @@ import {
   getCatalogBySlug,
   getCategoryBySlug,
   getProductBySlug,
+  getRelatedProducts,
+  safeGetContactInfo,
 } from '@/lib/supabase/queries'
+import { getProductSpecs } from '@/lib/types/catalog'
 import { CatalogBreadcrumb } from '@/components/catalog/breadcrumb'
 import { ProductImageGallery } from '@/components/catalog/product-image-gallery'
-import { ProductDescription } from '@/components/catalog/product-description'
-import { WhatsAppButton } from '@/components/whatsapp-button'
+import { ProductBadgeRow } from '@/components/catalog/product-badge-row'
+import { ProductEnquiryBlock } from '@/components/catalog/product-enquiry-block'
+import { ProductDescriptionExpandable } from '@/components/catalog/product-description-expandable'
+import { ProductSpecTable } from '@/components/catalog/product-spec-table'
+import { PdpBrandCards } from '@/components/catalog/pdp-brand-cards'
+import { RelatedProducts } from '@/components/catalog/related-products'
 import { Reveal } from '@/components/reveal'
 import { htmlToPlainText } from '@/lib/html'
 
@@ -45,39 +52,64 @@ export default async function ProductDetailPage({ params }: PageProps) {
   const product = await getProductBySlug(category.id, productSlug).catch(() => null)
   if (!product) notFound()
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-      <Reveal>
-        <CatalogBreadcrumb
-          items={[
-            { label: 'Catalog', href: '/catalog' },
-            { label: catalog.name, href: `/catalog/${catalog.slug}` },
-            { label: category.name, href: `/catalog/${catalog.slug}/${category.slug}` },
-            { label: product.name },
-          ]}
-          className="mb-8"
-        />
-      </Reveal>
+  const [contact, related] = await Promise.all([
+    safeGetContactInfo(),
+    getRelatedProducts({
+      productId: product.id,
+      categoryId: category.id,
+      catalogId: catalog.id,
+      categorySlug: category.slug,
+      categoryName: category.name,
+      limit: 4,
+    }).catch(() => []),
+  ])
 
-      <Reveal delay={60}>
-        <div className="-mx-4 overflow-hidden bg-card sm:mx-auto sm:max-w-2xl sm:rounded-3xl sm:border sm:border-border sm:shadow-sm">
+  const specs = getProductSpecs(product)
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <CatalogBreadcrumb
+        variant="plain"
+        items={[
+          { label: 'Home', href: '/' },
+          { label: 'Catalog', href: '/catalog' },
+          { label: catalog.name, href: `/catalog/${catalog.slug}` },
+          { label: category.name, href: `/catalog/${catalog.slug}/${category.slug}` },
+          { label: product.name },
+        ]}
+      />
+
+      <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="w-full lg:sticky lg:top-32 lg:col-span-4">
           <ProductImageGallery product={product} size="detail" priority />
         </div>
-      </Reveal>
 
-      <Reveal delay={120}>
-        <div className="mx-auto mt-10 flex max-w-2xl flex-col items-start gap-6 sm:mt-12">
-          <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        <Reveal className="lg:col-span-8">
+          <ProductBadgeRow product={product} />
+          <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             {product.name}
           </h1>
-          <WhatsAppButton
-            size="lg"
-            label="Enquire on WhatsApp"
-            message={`Hello Prodent, I'd like to enquire about: ${product.name}`}
-          />
-          <ProductDescription html={product.description} />
+          <ProductDescriptionExpandable html={product.description} />
+          <ProductEnquiryBlock productName={product.name} />
+        </Reveal>
+      </div>
+
+      {specs.length > 0 ? (
+        <div className="mt-12 grid grid-cols-1 items-stretch gap-4 lg:mt-16 lg:grid-cols-2 lg:gap-6">
+          <ProductSpecTable specs={specs} />
+          <PdpBrandCards stacked />
         </div>
-      </Reveal>
+      ) : (
+        <div className="mt-12 lg:mt-16">
+          <PdpBrandCards stacked={false} />
+        </div>
+      )}
+
+      {related.length >= 2 ? (
+        <div className="mt-12 lg:mt-16">
+          <RelatedProducts products={related} catalogSlug={catalog.slug} contact={contact} />
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -12,7 +12,10 @@ export function ProductDescription({ html, className }: ProductDescriptionProps)
 
   return (
     <div
-      className={cn('product-prose', className)}
+      className={cn(
+        'prose prose-teal max-w-none leading-relaxed',
+        className,
+      )}
       dangerouslySetInnerHTML={{ __html: clean }}
     />
   )
