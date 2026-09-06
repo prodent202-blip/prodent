@@ -80,7 +80,6 @@ export const features: Feature[] = [
 
 /** Static copy used on the product detail page (enquiry model, no inventory claims). */
 export const pdpContent = {
-  trustLine: 'Imported from Pakistan  ·  Trusted in Mauritius',
   badges: [
     { id: 'origin', label: 'Imported from Pakistan' },
     { id: 'grade', label: 'Surgical Grade Steel' },
@@ -90,7 +89,7 @@ export const pdpContent = {
     'Available for clinics and dental practices across Mauritius — WhatsApp us for pricing and availability.',
   whyPakistan: {
     title: 'Why Pakistan-Crafted?',
-    body: 'Sialkot, Pakistan is a global center for surgical and dental instrument craftsmanship, with a manufacturing heritage spanning generations. Prodent sources directly from trusted manufacturers in this tradition, so Mauritian clinics get medical-grade precision without sourcing overseas themselves.',
+    body: 'Pakistan is a global center for surgical and dental instrument craftsmanship, with a manufacturing heritage spanning generations. Prodent sources directly from trusted manufacturers in this tradition, so Mauritian clinics get medical-grade precision without sourcing overseas themselves.',
   },
   mauritianPresence: {
     title: 'Our Mauritian Presence',

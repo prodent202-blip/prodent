@@ -8,12 +8,6 @@ import { cn } from '@/lib/utils'
 import { navLinks } from '@/lib/site-config'
 import { Logo } from '@/components/logo'
 import { WhatsAppButton } from '@/components/whatsapp-button'
-import { PdpTrustStrip } from '@/components/catalog/pdp-trust-strip'
-
-function isProductDetailPath(pathname: string) {
-  const parts = pathname.split('/').filter(Boolean)
-  return parts[0] === 'catalog' && parts.length === 4
-}
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
@@ -36,8 +30,6 @@ export function Navbar() {
     return pathname.startsWith(href)
   }
 
-  const showTrustStrip = isProductDetailPath(pathname)
-
   return (
     <header
       className={cn(
@@ -47,7 +39,6 @@ export function Navbar() {
           : 'border-transparent bg-background/60 backdrop-blur-sm',
       )}
     >
-      {showTrustStrip ? <PdpTrustStrip /> : null}
       <nav
         aria-label="Primary"
         className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-20 lg:px-8"
