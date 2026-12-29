@@ -9,9 +9,11 @@ type SocialLinksProps = {
 
 /** Config-driven social icon row. Update URLs in lib/site-config.ts. */
 export function SocialLinks({ className, tone = 'default' }: SocialLinksProps) {
+  const realLinks = socialLinks.filter(({ href }) => /^https?:\/\//i.test(href) && !/(your-page|your-handle|your-company|example)/i.test(href))
+  if (!realLinks.length) return null
   return (
     <ul className={cn('flex items-center gap-2.5', className)}>
-      {socialLinks.map(({ platform, label, href, icon: Icon }) => (
+      {realLinks.map(({ platform, label, href, icon: Icon }) => (
         <li key={platform}>
           <a
             href={href}

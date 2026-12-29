@@ -31,6 +31,7 @@ export default function AdminCategoriesPage() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserve existing admin data-loading behavior
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

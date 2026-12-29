@@ -1,37 +1,8 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
-import { SectionHeading } from '@/components/section-heading'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import { Reveal } from '@/components/reveal'
 
 export function CtaSection() {
-  return (
-    <section className="scroll-mt-20">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <Reveal>
-          <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-lg">
-            <div className="flex flex-col items-center gap-6 p-8 text-center sm:p-12 lg:p-16">
-              <SectionHeading
-                align="center"
-                title="Ready to order or need a quote?"
-                description="The fastest way to reach us is on WhatsApp. We typically respond within the same working day."
-                className="[&_h2]:text-primary-foreground [&_p]:text-primary-foreground/80"
-                eyebrow="Get in Touch"
-              />
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <WhatsAppButton size="lg" label="Chat on WhatsApp" />
-                <Link
-                  href="/contact"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-7 text-base font-semibold text-primary-foreground transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/20"
-                >
-                  Contact details
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
+  return <section className="scroll-mt-20"><div className="mx-auto max-w-6xl px-4 pt-16 pb-8 sm:px-6 lg:px-8 lg:pt-24 lg:pb-12"><Reveal><div className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-slate-950 text-white"><Image src="/images/sections/mirror-macro.webp" alt="" width={1400} height={700} loading="lazy" className="absolute inset-0 -z-20 size-full object-cover"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950 via-slate-950/85 to-slate-950/40"/><div className="absolute -right-20 -top-32 -z-10 size-96 rounded-full bg-teal-400/20 blur-3xl"/><div className="relative flex flex-col gap-5 p-8 sm:p-12 lg:p-16"><span className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-200">Enquiries welcome</span><h2 className="max-w-xl font-heading text-3xl font-bold tracking-tight sm:text-4xl">Ready to enquire?</h2><p className="max-w-xl text-white/80">Tell us what you need and we will confirm availability and pricing on WhatsApp.</p><div className="flex flex-col gap-3 sm:flex-row"><WhatsAppButton size="lg" label="Enquire on WhatsApp"/><Link href="/catalog" className="inline-flex h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-7 font-semibold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Browse catalog</Link></div></div></div></Reveal></div></section>
 }

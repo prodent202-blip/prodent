@@ -1,33 +1,14 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import { siteConfig } from '@/lib/site-config'
 import { SectionHeading } from '@/components/section-heading'
 import { Reveal } from '@/components/reveal'
 
-export function AboutTeaser() {
-  return (
-    <section className="scroll-mt-20 border-t border-border bg-card/40">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <Reveal>
-          <SectionHeading
-            eyebrow="About Us"
-            title="Trusted Dental & Surgical Instrument Distribution in Mauritius"
-            description="Prodent imports and distributes high-quality dental and surgical instruments, as well as dental materials, sourced directly from trusted manufacturers in Pakistan. We work with dental clinics, surgeons, and healthcare suppliers across Mauritius."
-          />
-        </Reveal>
+const audiences = [
+  ['Dentists', 'Dental instruments and materials for day-to-day practice.'],
+  ['Clinics', 'Supplies for clinical teams and their patients.'],
+  ['Surgical buyers', 'Surgical instruments for professional needs.'],
+]
 
-        <Reveal delay={100}>
-          <div className="mt-8 flex justify-center">
-            <Link
-              href="/about"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-7 text-base font-semibold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary hover:shadow-md"
-            >
-              Learn more about us
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
+export function AboutTeaser() {
+  return <section className="border-t border-border"><div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-24"><Reveal><SectionHeading eyebrow="About Prodent" align="left" title="Built for the people who practise dentistry in Mauritius" description="Prodent Ltd supplies dental and surgical instruments and dental materials to dentists, clinics and surgical buyers across Mauritius, with enquiries handled directly on WhatsApp."/><Link href="/about" className="mt-7 inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring">About us <ArrowRight className="size-4"/></Link></Reveal><Reveal delay={100}><ul className="divide-y divide-border rounded-3xl border border-border bg-card/70 px-6">{audiences.map(([title, description]) => <li key={title} className="py-5"><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{description}</p></li>)}</ul></Reveal></div></section>
 }

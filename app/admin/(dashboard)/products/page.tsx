@@ -56,6 +56,7 @@ export default function AdminProductsPage() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preserve existing admin data-loading behavior
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -64,6 +65,7 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     if (filteredCategories.length > 0 && !filteredCategories.find((c) => c.id === categoryId)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preserve existing admin category-selection behavior
       setCategoryId(filteredCategories[0].id)
     }
   }, [catalogId, filteredCategories, categoryId])

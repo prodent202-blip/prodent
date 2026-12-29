@@ -39,9 +39,9 @@ export type SocialLink = {
 export const siteConfig = {
   name: 'Prodent',
   legalName: 'Prodent Ltd',
-  tagline: 'Quality Dental & Surgical Instruments, Imported from Pakistan, Trusted in Mauritius',
+  tagline: 'Quality dental & surgical instruments, trusted in Mauritius',
   description:
-    'Prodent imports premium dental and surgical instruments and dental materials from Pakistan and distributes them to dentists, clinics, and surgical supply buyers across Mauritius.',
+    'Prodent Ltd supplies dental and surgical instruments and dental materials to dentists, clinics and surgical buyers across Mauritius. Enquire on WhatsApp for availability and pricing.',
 } as const
 
 export const navLinks: NavLink[] = [

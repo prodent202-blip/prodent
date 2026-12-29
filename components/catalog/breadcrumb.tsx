@@ -14,11 +14,12 @@ type CatalogBreadcrumbProps = {
 
 export function CatalogBreadcrumb({ items, className }: CatalogBreadcrumbProps) {
   return (
-    <nav aria-label="Breadcrumb" className={cn('flex flex-wrap items-center gap-1.5 text-sm', className)}>
+    <nav aria-label="Breadcrumb" className={cn('text-sm', className)}>
+      <ol className="flex flex-wrap items-center gap-1.5">
       {items.map((item, i) => {
         const isLast = i === items.length - 1
         return (
-          <span key={item.label} className="inline-flex items-center gap-1.5">
+          <li key={`${item.label}-${i}`} className="inline-flex items-center gap-1.5">
             {i > 0 ? (
               <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
             ) : null}
@@ -27,13 +28,14 @@ export function CatalogBreadcrumb({ items, className }: CatalogBreadcrumbProps) 
                 {item.label}
               </Link>
             ) : (
-              <span className={isLast ? 'font-medium text-foreground' : 'text-muted-foreground'}>
+              <span aria-current={isLast ? 'page' : undefined} className={isLast ? 'font-medium text-foreground' : 'text-muted-foreground'}>
                 {item.label}
               </span>
             )}
-          </span>
+          </li>
         )
       })}
+      </ol>
     </nav>
   )
 }

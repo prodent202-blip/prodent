@@ -1,107 +1,124 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { navLinks } from '@/lib/site-config'
-import { Logo } from '@/components/logo'
+import { BrandLogo } from '@/components/brand-logo'
 import { WhatsAppButton } from '@/components/whatsapp-button'
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(true)
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    const sync = () => {
+      let stored: string | null = null
+      try { stored = localStorage.getItem('prodent-theme') } catch {}
+      const nextDark = stored === 'light' ? false : stored === 'dark' ? true : document.documentElement.classList.contains('dark')
+      setDark(nextDark)
+      document.documentElement.classList.toggle('dark', nextDark)
+      document.documentElement.classList.toggle('light', !nextDark)
+      setMounted(true)
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'prodent-theme' || event.key === null) sync()
+    }
+    sync()
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  const toggle = () => {
+    const next = !dark
+    document.documentElement.classList.toggle('dark', next)
+    document.documentElement.classList.toggle('light', !next)
+    try { localStorage.setItem('prodent-theme', next ? 'dark' : 'light') } catch {}
+    setDark(next)
+  }
+
+  return (
+    <button type="button" onClick={toggle} aria-label={`Switch to ${dark ? 'light' : 'dark'} theme`}
+      className="inline-flex size-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      {mounted && (dark ? <Sun className="size-4" /> : <Moon className="size-4" />)}
+    </button>
+  )
+}
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const pathname = usePathname()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
+    const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu after route changes
+  useEffect(() => setOpen(false), [pathname])
 
-  const isActive = (href: string) => {
-    if (href === '/') return pathname === '/'
-    return pathname.startsWith(href)
-  }
+  useEffect(() => {
+    if (!open) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusable = () => menuRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    focusable()?.[0]?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+      if (event.key === 'Tab') {
+        const items = focusable()
+        if (!items?.length) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault(); last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault(); first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previous
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  const isActive = useCallback((href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href), [pathname])
 
   return (
-    <header
-      className={cn(
-        'sticky top-0 z-50 w-full border-b transition-colors duration-300',
-        scrolled
-          ? 'border-border bg-background/85 backdrop-blur-md'
-          : 'border-transparent bg-background/60 backdrop-blur-sm',
-      )}
-    >
-      <nav
-        aria-label="Primary"
-        className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-20 lg:px-8"
-      >
-        <Logo priority />
-
+    <header className={cn('sticky top-0 z-50 w-full border-b transition-all duration-300',
+      scrolled ? 'border-border bg-background/80 shadow-sm backdrop-blur-xl' : 'border-transparent bg-transparent')}>
+      <nav aria-label="Main" className={cn('relative z-50 mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-[height] duration-300 sm:px-6 lg:px-8', scrolled ? 'h-16' : 'h-20')}>
+        <BrandLogo variant="navbar" priority />
         <ul className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className={cn(
-                  'text-sm font-medium transition-colors hover:text-primary',
-                  isActive(link.href) ? 'text-primary' : 'text-muted-foreground',
-                )}
-              >
-                {link.label}
-              </Link>
-            </li>
-          ))}
+          {navLinks.map((link) => <li key={link.href}><Link href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}
+            className={cn('rounded-sm text-sm font-medium transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring', isActive(link.href) ? 'text-primary' : 'text-muted-foreground')}>{link.label}</Link></li>)}
         </ul>
-
-        <div className="hidden md:block">
-          <WhatsAppButton label="Get in Touch" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-secondary md:hidden"
-        >
+        <div className="hidden items-center gap-3 md:flex"><ThemeToggle /><WhatsAppButton label="Get in Touch" /></div>
+        <button ref={triggerRef} type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="mobile-menu"
+          aria-label={open ? 'Close menu' : 'Open menu'} className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-background/70 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden">
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </nav>
-
-      <div
-        id="mobile-menu"
-        className={cn(
-          'overflow-hidden border-t border-border bg-background transition-[max-height] duration-300 ease-in-out md:hidden',
-          open ? 'max-h-96' : 'max-h-0 border-t-transparent',
-        )}
-      >
-        <ul className="flex flex-col gap-1 px-4 py-4">
-          {navLinks.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className={cn(
-                  'block rounded-lg px-3 py-3 text-base font-medium transition-colors hover:bg-secondary hover:text-primary',
-                  isActive(link.href) ? 'text-primary' : 'text-foreground',
-                )}
-              >
-                {link.label}
-              </Link>
-            </li>
-          ))}
-          <li className="mt-2 px-1">
-            <WhatsAppButton label="Get in Touch" className="w-full" />
-          </li>
+      <div ref={menuRef} id="mobile-menu" aria-hidden={!open} inert={!open} className={cn('fixed inset-0 z-40 flex min-h-screen flex-col justify-center bg-background px-7 pt-20 md:hidden', open ? 'visible opacity-100' : 'hidden')}>
+        <div className="absolute left-4 top-3"><BrandLogo variant="navbar" /></div>
+        <ul className="space-y-3">
+          {navLinks.map((link) => <li key={link.href}><Link tabIndex={open ? 0 : -1} href={link.href} aria-current={isActive(link.href) ? 'page' : undefined} className={cn('block py-2 text-4xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring', isActive(link.href) ? 'text-primary' : 'text-foreground')}>{link.label}</Link></li>)}
         </ul>
+        <div className="mt-8 flex items-center gap-4"><WhatsAppButton label="Get in Touch" className="flex-1" /><ThemeToggle /></div>
       </div>
     </header>
   )

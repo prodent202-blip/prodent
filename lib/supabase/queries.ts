@@ -56,6 +56,35 @@ export async function getCatalogs(): Promise<Catalog[]> {
   return data ?? []
 }
 
+export type CatalogCardData = { catalog: Catalog; categoryCount: number; coverUrl: string | null }
+
+/** Batched public data for the catalog index, avoiding one product request per card. */
+export async function safeGetCatalogCardData(): Promise<CatalogCardData[]> {
+  const catalogs = await safeGetCatalogs()
+  if (!catalogs.length) return []
+  try {
+    const supabase = await createClient()
+    if (!supabase) return catalogs.map((catalog) => ({ catalog, categoryCount: 0, coverUrl: null }))
+    const ids = catalogs.map((catalog) => catalog.id)
+    const [categoryResult, productResult] = await Promise.all([
+      supabase.from('categories').select('catalog_id').in('catalog_id', ids),
+      supabase.from('products').select(PRODUCTS_WITH_IMAGES).in('catalog_id', ids).order('name'),
+    ])
+    if (categoryResult.error || productResult.error) throw categoryResult.error ?? productResult.error
+    const counts = new Map<string, number>()
+    for (const row of categoryResult.data ?? []) counts.set(row.catalog_id, (counts.get(row.catalog_id) ?? 0) + 1)
+    const covers = new Map<string, string>()
+    for (const row of (productResult.data ?? []) as ProductRow[]) {
+      if (covers.has(row.catalog_id)) continue
+      const cover = shapeProduct(row).image_url
+      if (cover) covers.set(row.catalog_id, cover)
+    }
+    return catalogs.map((catalog) => ({ catalog, categoryCount: counts.get(catalog.id) ?? 0, coverUrl: covers.get(catalog.id) ?? null }))
+  } catch {
+    return catalogs.map((catalog) => ({ catalog, categoryCount: 0, coverUrl: null }))
+  }
+}
+
 export async function getCatalogBySlug(slug: string): Promise<Catalog | null> {
   const supabase = await createClient()
   if (!supabase) return null
@@ -104,6 +133,58 @@ export async function getCategoryBySlug(
 
 export async function getProductsByCategoryId(categoryId: string): Promise<Product[]> {
   return fetchProducts({ column: 'category_id', value: categoryId })
+}
+
+export type ProductPageData = {
+  product: Product
+  category: Category
+  catalog: Catalog
+  related: Product[]
+}
+
+/** Public product detail data, with all reads using the anon server client. */
+export async function getProductPageData(
+  catalogSlug: string,
+  categorySlug: string,
+  productSlug: string,
+): Promise<ProductPageData | null> {
+  const supabase = await createClient()
+  if (!supabase) return null
+  try {
+    const productResult = await supabase.from('products').select(PRODUCTS_WITH_IMAGES).eq('slug', productSlug).maybeSingle()
+    if (productResult.error || !productResult.data) return null
+    const product = shapeProduct(productResult.data as ProductRow)
+    const [categoryResult, catalogResult, relatedResult] = await Promise.all([
+      supabase.from('categories').select('*').eq('id', product.category_id).maybeSingle(),
+      supabase.from('catalogs').select('*').eq('id', product.catalog_id).maybeSingle(),
+      supabase.from('products').select(PRODUCTS_WITH_IMAGES).eq('category_id', product.category_id).neq('id', product.id).order('created_at', { ascending: false }).limit(4),
+    ])
+    if (categoryResult.error || catalogResult.error || !categoryResult.data || !catalogResult.data) return null
+    const category = categoryResult.data as Category
+    const catalog = catalogResult.data as Catalog
+    if (catalog.slug !== catalogSlug || category.slug !== categorySlug || category.catalog_id !== catalog.id) return null
+    return { product, category, catalog, related: relatedResult.error ? [] : ((relatedResult.data ?? []) as ProductRow[]).map(shapeProduct) }
+  } catch {
+    return null
+  }
+}
+
+export async function safeGetProductBySlug(slug: string): Promise<ProductPageData | null> {
+  try {
+    const supabase = await createClient()
+    if (!supabase) return null
+    const result = await supabase.from('products').select(PRODUCTS_WITH_IMAGES).eq('slug', slug).maybeSingle()
+    if (result.error || !result.data) return null
+    const product = shapeProduct(result.data as ProductRow)
+    const [category, catalog] = await Promise.all([
+      supabase.from('categories').select('*').eq('id', product.category_id).maybeSingle(),
+      supabase.from('catalogs').select('*').eq('id', product.catalog_id).maybeSingle(),
+    ])
+    if (category.error || catalog.error || !category.data || !catalog.data || (category.data as Category).catalog_id !== (catalog.data as Catalog).id) return null
+    return { product, category: category.data as Category, catalog: catalog.data as Catalog, related: [] }
+  } catch {
+    return null
+  }
 }
 
 export async function getProductsByCatalogId(catalogId: string): Promise<Product[]> {

@@ -1,59 +1,13 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, BookOpen } from 'lucide-react'
 import { safeGetCatalogs } from '@/lib/supabase/queries'
 import { SectionHeading } from '@/components/section-heading'
 import { Reveal } from '@/components/reveal'
-import { CatalogCard } from '@/components/catalog/catalog-card'
 
 export async function CatalogTeaser() {
   const catalogs = await safeGetCatalogs()
-  const preview = catalogs.slice(0, 3)
-
-  return (
-    <section className="scroll-mt-20">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <Reveal>
-          <SectionHeading
-            eyebrow="Products & Catalog"
-            title="Browse our instrument catalogs"
-            description="Explore our full range of dental and surgical instruments, organized by catalog and category."
-          />
-        </Reveal>
-
-        {preview.length > 0 ? (
-          <ul className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {preview.map((catalog, i) => (
-              <Reveal as="li" key={catalog.id} delay={i * 90} className="h-full">
-                <CatalogCard catalog={catalog} />
-              </Reveal>
-            ))}
-          </ul>
-        ) : (
-          <Reveal delay={90}>
-            <div className="mt-12 flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border bg-card/50 p-10 text-center">
-              <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <BookOpen className="size-7" aria-hidden="true" />
-              </span>
-              <p className="max-w-md text-muted-foreground">
-                Our product catalog is being updated. Browse the catalog page or contact us on
-                WhatsApp for current availability.
-              </p>
-            </div>
-          </Reveal>
-        )}
-
-        <Reveal delay={120}>
-          <div className="mt-10 flex justify-center">
-            <Link
-              href="/catalog"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-md"
-            >
-              Browse full catalog
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
+  return <section className="scroll-mt-20"><div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"><Reveal><SectionHeading eyebrow="Catalog" align="left" title="Instruments and materials for every procedure" description="Explore dental and surgical instruments and materials for your practice." /></Reveal>
+    {catalogs.length ? <div className="mt-12 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]"><div className="relative min-h-72 overflow-hidden rounded-3xl border border-border bg-slate-950 lg:min-h-full"><Image src="/images/sections/instrument-range.webp" alt="Polished stainless steel dental and surgical instruments on a dark teal background" width={1200} height={900} loading="lazy" className="absolute inset-0 size-full object-cover"/><div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent"/><p className="absolute bottom-7 left-7 text-sm font-medium text-white/80">A considered range for everyday practice</p></div><ul className="grid gap-3 sm:grid-cols-2">{catalogs.map((catalog, i) => <li key={catalog.id}><Link href={`/catalog/${catalog.slug}`} className="group flex h-full min-h-40 flex-col rounded-2xl border border-border bg-card/70 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><div className="flex items-start justify-between"><span className="text-xs font-semibold tracking-widest text-primary">{String(i + 1).padStart(2, '0')}</span><ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary"/></div><h3 className="mt-5 font-heading text-lg font-semibold">{catalog.name}</h3><p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{catalog.description || 'Browse products in this catalog and enquire about availability.'}</p></Link></li>)}</ul></div> : <Reveal><div className="mt-10 rounded-3xl border border-dashed border-border p-8 text-center"><BookOpen className="mx-auto size-8 text-primary"/><p className="mt-3 text-muted-foreground">Our product catalog is being updated. Please contact us on WhatsApp for current availability.</p></div></Reveal>}
+    <div className="mt-8 text-right"><Link href="/catalog" className="rounded-full border border-border px-5 py-3 text-sm font-semibold hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring">View full catalog <ArrowRight className="ml-1 inline size-4"/></Link></div></div></section>
 }
