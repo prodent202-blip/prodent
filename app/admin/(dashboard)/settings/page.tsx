@@ -9,6 +9,7 @@ import {
   type ContactInfo,
 } from '@/lib/contact'
 import { DEFAULT_MAP_EMBED_URL } from '@/lib/types/catalog'
+import { isSafeMapEmbedUrl } from '@/lib/validate-map-embed'
 
 type SiteSetting = {
   key: string
@@ -48,7 +49,8 @@ export default function AdminSettingsPage() {
             settings.get(CONTACT_SETTING_KEYS.whatsappMessage) ??
             DEFAULT_CONTACT_INFO.whatsappMessage,
         })
-        setMapEmbedUrl(settings.get('map_embed_url') ?? DEFAULT_MAP_EMBED_URL)
+        const storedMapUrl = settings.get('map_embed_url')
+        setMapEmbedUrl(isSafeMapEmbedUrl(storedMapUrl) ? storedMapUrl : DEFAULT_MAP_EMBED_URL)
         setLoading(false)
       })
       .catch(() => setLoading(false))
@@ -204,6 +206,7 @@ export default function AdminSettingsPage() {
             height="300"
             style={{ border: 0 }}
             loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
           />
         </div>
 

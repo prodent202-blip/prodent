@@ -3,6 +3,8 @@ import { siteConfig } from '@/lib/site-config'
 import { AdminNav } from '@/components/admin/admin-nav'
 import { AdminLogoutButton } from '@/components/admin/admin-logout-button'
 
+export const metadata = { robots: { index: false, follow: false } }
+
 export default function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">

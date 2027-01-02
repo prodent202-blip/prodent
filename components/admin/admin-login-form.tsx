@@ -25,12 +25,12 @@ export function AdminLoginForm() {
     })
 
     if (res.ok) {
-      const from = searchParams.get('from') || '/admin'
+      const candidate = searchParams.get('from') || ''
+      const from = candidate.startsWith('/admin') && candidate.startsWith('/') && !candidate.startsWith('//') && !candidate.startsWith('/\\') && !/[\r\n]/.test(candidate) ? candidate : '/admin'
       router.push(from)
       router.refresh()
     } else {
-      const data = await res.json().catch(() => ({}))
-      setError(data.error ?? 'Invalid email or password')
+      setError('Invalid email or password')
       setLoading(false)
     }
   }

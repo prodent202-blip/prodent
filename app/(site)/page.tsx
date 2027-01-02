@@ -5,6 +5,7 @@ import { WhyChooseUs } from '@/components/sections/why-choose-us'
 import { CtaSection } from '@/components/sections/cta-section'
 import { CategoryStrip } from '@/components/sections/category-strip'
 import { HowToOrder } from '@/components/sections/how-to-order'
+import { FaqTeaser } from '@/components/sections/faq-teaser'
 
 export default function HomePage() {
   return (
@@ -15,6 +16,7 @@ export default function HomePage() {
       <WhyChooseUs />
       <AboutTeaser />
       <HowToOrder />
+      <FaqTeaser />
       <CtaSection />
     </>
   )

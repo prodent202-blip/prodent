@@ -252,6 +252,35 @@ export async function safeGetCatalogs(): Promise<Catalog[]> {
   }
 }
 
+export type SitemapRecord = { slug: string; created_at?: string | null; updated_at?: string | null }
+export type SitemapData = {
+  catalogs: (SitemapRecord & { id: string })[]
+  categories: (SitemapRecord & { id: string; catalog_id: string })[]
+  products: (SitemapRecord & { catalog_id: string; category_id: string })[]
+}
+
+/** Minimal batched public read for sitemap URLs; all three tables are read in parallel. */
+export async function safeGetSitemapData(): Promise<SitemapData> {
+  const empty: SitemapData = { catalogs: [], categories: [], products: [] }
+  try {
+    const supabase = await createClient()
+    if (!supabase) return empty
+    const [catalogs, categories, products] = await Promise.all([
+      supabase.from('catalogs').select('id, slug, created_at'),
+      supabase.from('categories').select('id, catalog_id, slug, created_at'),
+      supabase.from('products').select('catalog_id, category_id, slug, created_at'),
+    ])
+    if (catalogs.error || categories.error || products.error) return empty
+    return {
+      catalogs: (catalogs.data ?? []) as SitemapData['catalogs'],
+      categories: (categories.data ?? []) as SitemapData['categories'],
+      products: (products.data ?? []) as SitemapData['products'],
+    }
+  } catch {
+    return empty
+  }
+}
+
 export async function safeGetSiteSetting(key: string, fallback: string): Promise<string> {
   try {
     const value = await getSiteSetting(key)

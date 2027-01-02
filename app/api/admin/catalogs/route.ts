@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/auth/require-admin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { slugify } from '@/lib/slugify'
+import { readJsonObject, UUID_PATTERN, validText } from '@/lib/admin-input'
 
 export async function GET() {
   if (!(await requireAdminSession())) {
@@ -14,7 +15,7 @@ export async function GET() {
     .select('*')
     .order('created_at', { ascending: false })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) { console.error('Catalog list failed', error); return NextResponse.json({ error: 'Request failed' }, { status: 500 }) }
   return NextResponse.json(data)
 }
 
@@ -23,8 +24,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { name, description } = await request.json()
-  if (!name?.trim()) {
+  const body = await readJsonObject(request)
+  const { name, description } = body ?? {}
+  if (!body || Object.keys(body).some((key) => !['name', 'description'].includes(key)) || !validText(name, 200, true) || (description !== undefined && description !== null && !validText(description, 20000))) {
     return NextResponse.json({ error: 'Name is required' }, { status: 400 })
   }
 
@@ -37,7 +39,7 @@ export async function POST(request: Request) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) { console.error('Catalog create failed', error); return NextResponse.json({ error: 'Request failed' }, { status: 500 }) }
   return NextResponse.json(data)
 }
 
@@ -46,8 +48,9 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { id, name, description } = await request.json()
-  if (!id || !name?.trim()) {
+  const body = await readJsonObject(request)
+  const { id, name, description } = body ?? {}
+  if (!body || Object.keys(body).some((key) => !['id', 'name', 'description'].includes(key)) || typeof id !== 'string' || !UUID_PATTERN.test(id) || !validText(name, 200, true) || (description !== undefined && description !== null && !validText(description, 20000))) {
     return NextResponse.json({ error: 'ID and name are required' }, { status: 400 })
   }
 
@@ -63,7 +66,7 @@ export async function PUT(request: Request) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) { console.error('Catalog update failed', error); return NextResponse.json({ error: 'Request failed' }, { status: 500 }) }
   return NextResponse.json(data)
 }
 
@@ -72,12 +75,13 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { id } = await request.json()
-  if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 })
+  const body = await readJsonObject(request)
+  const id = body?.id
+  if (!body || Object.keys(body).some((key) => key !== 'id') || typeof id !== 'string' || !UUID_PATTERN.test(id)) return NextResponse.json({ error: 'Invalid ID' }, { status: 400 })
 
   const supabase = createAdminClient()
   const { error } = await supabase.from('catalogs').delete().eq('id', id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) { console.error('Catalog delete failed', error); return NextResponse.json({ error: 'Request failed' }, { status: 500 }) }
   return NextResponse.json({ success: true })
 }

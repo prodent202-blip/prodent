@@ -100,8 +100,8 @@ export function Navbar() {
 
   return (
     <header className={cn('sticky top-0 z-50 w-full border-b transition-all duration-300',
-      scrolled ? 'border-border bg-background/80 shadow-sm backdrop-blur-xl' : 'border-transparent bg-transparent')}>
-      <nav aria-label="Main" className={cn('relative z-50 mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-[height] duration-300 sm:px-6 lg:px-8', scrolled ? 'h-16' : 'h-20')}>
+      open ? 'border-border bg-background' : scrolled ? 'border-border bg-background/80 shadow-sm backdrop-blur-xl' : 'border-transparent bg-transparent')}>
+      <nav aria-label="Main" className={cn('relative z-50 mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-[height] duration-300 sm:px-6 lg:px-8', open || !scrolled ? 'h-20' : 'h-16')}>
         <BrandLogo variant="navbar" priority />
         <ul className="hidden items-center gap-8 md:flex">
           {navLinks.map((link) => <li key={link.href}><Link href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}
@@ -113,12 +113,11 @@ export function Navbar() {
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </nav>
-      <div ref={menuRef} id="mobile-menu" aria-hidden={!open} inert={!open} className={cn('fixed inset-0 z-40 flex min-h-screen flex-col justify-center bg-background px-7 pt-20 md:hidden', open ? 'visible opacity-100' : 'hidden')}>
-        <div className="absolute left-4 top-3"><BrandLogo variant="navbar" /></div>
-        <ul className="space-y-3">
-          {navLinks.map((link) => <li key={link.href}><Link tabIndex={open ? 0 : -1} href={link.href} aria-current={isActive(link.href) ? 'page' : undefined} className={cn('block py-2 text-4xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring', isActive(link.href) ? 'text-primary' : 'text-foreground')}>{link.label}</Link></li>)}
+      <div ref={menuRef} id="mobile-menu" aria-hidden={!open} inert={!open} className={cn('fixed inset-x-0 top-20 bottom-0 z-40 flex flex-col items-start overflow-y-auto bg-background px-7 pt-[calc(env(safe-area-inset-top)+1rem)] pb-8 md:hidden', open ? 'visible opacity-100' : 'hidden')}>
+        <ul className="w-full space-y-4">
+          {navLinks.map((link, index) => <li key={link.href}><Link tabIndex={open ? 0 : -1} href={link.href} aria-current={isActive(link.href) ? 'page' : undefined} style={{ animationDelay: `${index * 70}ms` }} className={cn('mobile-menu-link block py-2 font-heading text-4xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring', isActive(link.href) ? 'text-primary' : 'text-foreground')}>{link.label}</Link></li>)}
         </ul>
-        <div className="mt-8 flex items-center gap-4"><WhatsAppButton label="Get in Touch" className="flex-1" /><ThemeToggle /></div>
+        <div className="mt-8 flex w-full items-center gap-4"><WhatsAppButton label="Get in Touch" className="flex-1" /><ThemeToggle /></div>
       </div>
     </header>
   )

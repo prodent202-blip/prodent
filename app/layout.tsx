@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, Manrope } from 'next/font/google'
 import './globals.css'
 import { siteConfig } from '@/lib/site-config'
+import { SITE_URL } from '@/lib/site-url'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -17,6 +18,7 @@ const manrope = Manrope({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${siteConfig.name} | Quality dental & surgical instruments in Mauritius`,
     template: `%s | ${siteConfig.name}`,
@@ -34,6 +36,12 @@ export const metadata: Metadata = {
   icons: {
     icon: '/prodent-mark-icon.svg',
   },
+  ...(process.env.NETLIFY && process.env.CONTEXT !== 'production'
+    ? { robots: { index: false, follow: false } }
+    : {}),
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {}),
 }
 
 export const viewport: Viewport = {
@@ -49,7 +57,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`dark bg-background ${inter.variable} ${manrope.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `var isAdmin = location.pathname.startsWith('/admin'); var savedTheme = null; if (!isAdmin) { try { savedTheme = localStorage.getItem('prodent-theme'); } catch (_) {} } var theme = savedTheme === 'light' ? 'light' : 'dark'; document.documentElement.classList.toggle('dark', !isAdmin && theme === 'dark'); document.documentElement.classList.toggle('light', isAdmin || theme === 'light');` }} />
+        <script>{`var isAdmin = location.pathname.startsWith('/admin'); var savedTheme = null; if (!isAdmin) { try { savedTheme = localStorage.getItem('prodent-theme'); } catch (_) {} } var theme = savedTheme === 'light' ? 'light' : 'dark'; document.documentElement.classList.toggle('dark', !isAdmin && theme === 'dark'); document.documentElement.classList.toggle('light', isAdmin || theme === 'light');`}</script>
       </head>
       <body className="antialiased">
         {children}

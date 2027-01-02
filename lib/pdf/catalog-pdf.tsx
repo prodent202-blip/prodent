@@ -1,5 +1,6 @@
 import { Document, Page, View, Text, Image, StyleSheet } from '@react-pdf/renderer'
 import { siteConfig } from '@/lib/site-config'
+import type { DescriptionBlock } from '@/lib/format-description'
 
 /**
  * Brand colors translated from `app/globals.css` oklch tokens.
@@ -24,7 +25,7 @@ const colors = {
 
 export type CatalogPdfProduct = {
   name: string
-  description: string | null
+  description: DescriptionBlock[]
   imageSrc: string | null
 }
 
@@ -154,6 +155,22 @@ const styles = StyleSheet.create({
     lineHeight: 1.45,
     color: colors.muted,
   },
+  descriptionHeading: {
+    marginTop: 3,
+    fontSize: 9,
+    lineHeight: 1.4,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.foreground,
+  },
+  descriptionList: {
+    marginLeft: 8,
+    gap: 3,
+  },
+  descriptionListItem: {
+    fontSize: 9,
+    lineHeight: 1.4,
+    color: colors.muted,
+  },
   empty: {
     fontSize: 10,
     color: colors.muted,
@@ -214,9 +231,21 @@ export function CatalogPdfDocument({
                     )}
                     <View style={styles.productText}>
                       <Text style={styles.productName}>{product.name}</Text>
-                      {product.description ? (
-                        <Text style={styles.productDesc}>{product.description}</Text>
-                      ) : null}
+                      {product.description.map((block, blockIndex) => {
+                        if (block.type === 'heading') {
+                          return <Text key={`heading-${blockIndex}`} style={styles.descriptionHeading}>{block.text}</Text>
+                        }
+                        if (block.type === 'list') {
+                          return (
+                            <View key={`list-${blockIndex}`} style={styles.descriptionList}>
+                              {block.items.map((item, itemIndex) => (
+                                <Text key={`item-${itemIndex}`} style={styles.descriptionListItem}>• {item}</Text>
+                              ))}
+                            </View>
+                          )
+                        }
+                        return <Text key={`paragraph-${blockIndex}`} style={styles.productDesc}>{block.text}</Text>
+                      })}
                     </View>
                   </View>
                 ))

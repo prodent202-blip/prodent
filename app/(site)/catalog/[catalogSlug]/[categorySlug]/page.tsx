@@ -13,16 +13,12 @@ import { CatalogPageHeader } from '@/components/catalog/catalog-page-header'
 import { ProductGrid } from '@/components/catalog/product-grid'
 import { DownloadPdfButton } from '@/components/catalog/download-pdf-button'
 import { Reveal } from '@/components/reveal'
+import { excerpt } from '@/lib/format-description'
 
 type PageProps = { params: Promise<{ catalogSlug: string; categorySlug: string }> }
 
 function introText(category: { name: string; description?: string | null }, catalogName: string, count: number): string {
-  return category.description?.trim() || `${count} ${count === 1 ? 'product' : 'products'} in ${category.name}, part of the ${catalogName} range. Enquire on WhatsApp for availability and pricing.`
-}
-
-function trimDescription(value: string): string {
-  const text = value.replace(/\s+/g, ' ').trim()
-  return text.length > 155 ? `${text.slice(0, 152).trimEnd()}…` : text
+  return excerpt(category.description, 140) || `${count} ${count === 1 ? 'product' : 'products'} in ${category.name}, part of the ${catalogName} range. Enquire on WhatsApp for availability and pricing.`
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -33,7 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!category) return { title: 'Products' }
   const products = await getProductsByCategoryId(category.id).catch(() => [])
   const description = introText(category, catalog.name, products.length)
-  return { title: { absolute: `${category.name} - ${catalog.name} | Prodent` }, description: trimDescription(description) }
+  return { title: { absolute: `${category.name} - ${catalog.name} | Prodent` }, description: excerpt(description, 155) }
 }
 
 export default async function CategoryProductsPage({ params }: PageProps) {

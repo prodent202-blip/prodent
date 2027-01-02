@@ -7,6 +7,7 @@ import {
   replaceProductImages,
 } from '@/lib/supabase/admin-queries'
 import { slugify } from '@/lib/slugify'
+import { readJsonObject, UUID_PATTERN, validText } from '@/lib/admin-input'
 
 function parseImageUrls(body: {
   image_urls?: unknown
@@ -33,8 +34,8 @@ export async function GET() {
     const data = await getAllProducts()
     return NextResponse.json(data)
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to load products'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('Product list failed', err)
+    return NextResponse.json({ error: 'Request failed' }, { status: 500 })
   }
 }
 
@@ -43,9 +44,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = await request.json()
+  const body = await readJsonObject(request)
+  if (!body || Object.keys(body).some((key) => !['name', 'description', 'catalog_id', 'category_id', 'image_urls', 'image_url'].includes(key))) return NextResponse.json({ error: 'Invalid product' }, { status: 400 })
+  if ((body.image_url !== undefined && body.image_url !== null && typeof body.image_url !== 'string') || (body.image_urls !== undefined && (!Array.isArray(body.image_urls) || !body.image_urls.every((url) => typeof url === 'string')))) return NextResponse.json({ error: 'Invalid images' }, { status: 400 })
   const { name, description, catalog_id, category_id } = body
-  if (!name?.trim() || !catalog_id || !category_id) {
+  if (!validText(name, 200, true) || (description !== undefined && description !== null && !validText(description, 20000)) || typeof catalog_id !== 'string' || !UUID_PATTERN.test(catalog_id) || typeof category_id !== 'string' || !UUID_PATTERN.test(category_id)) {
     return NextResponse.json(
       { error: 'Name, catalog, and category are required' },
       { status: 400 },
@@ -53,6 +56,7 @@ export async function POST(request: Request) {
   }
 
   const imageUrls = parseImageUrls(body) ?? []
+  if (imageUrls.length > 20 || (body.image_urls !== undefined && (!Array.isArray(body.image_urls) || body.image_urls.length !== imageUrls.length || imageUrls.some((url) => url.length > 2000)))) return NextResponse.json({ error: 'Invalid images' }, { status: 400 })
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('products')
@@ -67,7 +71,7 @@ export async function POST(request: Request) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) { console.error('Product create failed', error); return NextResponse.json({ error: 'Request failed' }, { status: 500 }) }
 
   try {
     if (imageUrls.length > 0) {
@@ -76,8 +80,8 @@ export async function POST(request: Request) {
     const product = await getAdminProductById(data.id)
     return NextResponse.json(product ?? data)
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to save images'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('Product image save failed', err)
+    return NextResponse.json({ error: 'Request failed' }, { status: 500 })
   }
 }
 
@@ -86,9 +90,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = await request.json()
+  const body = await readJsonObject(request)
+  if (!body || Object.keys(body).some((key) => !['id', 'name', 'description', 'catalog_id', 'category_id', 'image_urls', 'image_url'].includes(key))) return NextResponse.json({ error: 'Invalid product' }, { status: 400 })
+  if ((body.image_url !== undefined && body.image_url !== null && typeof body.image_url !== 'string') || (body.image_urls !== undefined && (!Array.isArray(body.image_urls) || !body.image_urls.every((url) => typeof url === 'string')))) return NextResponse.json({ error: 'Invalid images' }, { status: 400 })
   const { id, name, description, catalog_id, category_id } = body
-  if (!id || !name?.trim() || !catalog_id || !category_id) {
+  if (typeof id !== 'string' || !UUID_PATTERN.test(id) || !validText(name, 200, true) || (description !== undefined && description !== null && !validText(description, 20000)) || typeof catalog_id !== 'string' || !UUID_PATTERN.test(catalog_id) || typeof category_id !== 'string' || !UUID_PATTERN.test(category_id)) {
     return NextResponse.json(
       { error: 'ID, name, catalog, and category are required' },
       { status: 400 },
@@ -96,6 +102,7 @@ export async function PUT(request: Request) {
   }
 
   const imageUrls = parseImageUrls(body)
+  if (imageUrls && (imageUrls.length > 20 || imageUrls.some((url) => url.length > 2000) || (body.image_urls !== undefined && (!Array.isArray(body.image_urls) || body.image_urls.length !== imageUrls.length)))) return NextResponse.json({ error: 'Invalid images' }, { status: 400 })
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('products')
@@ -111,7 +118,7 @@ export async function PUT(request: Request) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) { console.error('Product update failed', error); return NextResponse.json({ error: 'Request failed' }, { status: 500 }) }
 
   try {
     if (imageUrls) {
@@ -120,8 +127,8 @@ export async function PUT(request: Request) {
     const product = await getAdminProductById(id)
     return NextResponse.json(product ?? data)
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to save images'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('Product image save failed', err)
+    return NextResponse.json({ error: 'Request failed' }, { status: 500 })
   }
 }
 
@@ -130,12 +137,13 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { id } = await request.json()
-  if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 })
+  const body = await readJsonObject(request)
+  const id = body?.id
+  if (!body || Object.keys(body).some((key) => key !== 'id') || typeof id !== 'string' || !UUID_PATTERN.test(id)) return NextResponse.json({ error: 'Invalid ID' }, { status: 400 })
 
   const supabase = createAdminClient()
   const { error } = await supabase.from('products').delete().eq('id', id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) { console.error('Product delete failed', error); return NextResponse.json({ error: 'Request failed' }, { status: 500 }) }
   return NextResponse.json({ success: true })
 }

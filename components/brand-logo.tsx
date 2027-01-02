@@ -14,7 +14,7 @@ export function BrandLogo({ variant, className, priority = false }: BrandLogoPro
   return (
     <Link
       href="/"
-      aria-label="Prodent home"
+      aria-label="Pro-Dent home"
       className={cn(
         'inline-flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
         className,
@@ -34,7 +34,7 @@ export function BrandLogo({ variant, className, priority = false }: BrandLogoPro
           isFooter ? 'text-white' : 'text-foreground',
         )}
       >
-        Prodent
+        Pro-Dent
       </span>
     </Link>
   )

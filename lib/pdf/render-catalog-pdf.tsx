@@ -2,6 +2,7 @@ import { renderToBuffer } from '@react-pdf/renderer'
 import { CatalogPdfDocument, type CatalogPdfCategory } from '@/lib/pdf/catalog-pdf'
 import { getCatalogExport } from '@/lib/supabase/queries'
 import { getProductCoverUrl } from '@/lib/types/catalog'
+import { formatDescription } from '@/lib/format-description'
 
 const PRODUCT_IMAGE_MAX_BYTES = 400_000
 const LOGO_MAX_BYTES = 1_500_000
@@ -96,7 +97,7 @@ export async function renderCatalogPdfResponse(options: {
       const coverUrl = getProductCoverUrl(product)
       return {
         name: product.name,
-        description: product.description,
+        description: formatDescription(product.description),
         imageSrc: coverUrl ? (imageCache.get(coverUrl) ?? null) : null,
       }
     }),

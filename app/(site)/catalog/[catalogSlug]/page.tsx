@@ -8,20 +8,16 @@ import { CatalogPageHeader } from '@/components/catalog/catalog-page-header'
 import { CategoryCard } from '@/components/catalog/category-card'
 import { DownloadPdfButton } from '@/components/catalog/download-pdf-button'
 import { Reveal } from '@/components/reveal'
+import { excerpt } from '@/lib/format-description'
 
 type PageProps = { params: Promise<{ catalogSlug: string }> }
-
-function trimDescription(value: string): string {
-  const text = value.replace(/\s+/g, ' ').trim()
-  return text.length > 155 ? `${text.slice(0, 152).trimEnd()}…` : text
-}
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { catalogSlug } = await params
   const catalog = await getCatalogBySlug(catalogSlug).catch(() => null)
   if (!catalog) return { title: 'Catalog' }
   const fallback = `Browse ${catalog.name} dental and surgical supplies from Prodent in Mauritius.`
-  return { title: { absolute: `${catalog.name} | Prodent` }, description: trimDescription(catalog.description?.trim() || fallback) }
+  return { title: { absolute: `${catalog.name} | Prodent` }, description: excerpt(catalog.description || fallback, 155) }
 }
 
 export default async function CatalogCategoriesPage({ params }: PageProps) {
@@ -47,7 +43,7 @@ export default async function CatalogCategoriesPage({ params }: PageProps) {
           items={[{ label: 'Home', href: '/' }, { label: 'Catalog', href: '/catalog' }, { label: catalog.name }]}
           eyebrow="Catalog"
           title={catalog.name}
-          description={catalog.description?.trim() || 'Browse categories in this catalog and find the products suited to your practice.'}
+          description={excerpt(catalog.description, 140) || 'Browse categories in this catalog and find the products suited to your practice.'}
           count={`${categories.length} ${categories.length === 1 ? 'category' : 'categories'}`}
           action={<DownloadPdfButton href={`/api/pdf/catalog/${catalog.slug}`} />}
         />

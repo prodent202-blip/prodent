@@ -6,16 +6,13 @@ export async function POST(request: Request) {
   try {
     const { email, password } = await request.json()
 
-    if (!email?.trim() || !password) {
-      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
-    }
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
 
     const supabase = await createClient()
     if (!supabase) {
       return NextResponse.json(
         {
-          error:
-            'Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, then restart the dev server.',
+          error: 'Invalid email or password',
         },
         { status: 500 },
       )
@@ -32,11 +29,11 @@ export async function POST(request: Request) {
 
     if (!isAdminUser(data.user)) {
       await supabase.auth.signOut()
-      return NextResponse.json({ error: 'You do not have admin access' }, { status: 403 })
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
     }
 
     return NextResponse.json({ success: true })
   } catch {
-    return NextResponse.json({ error: 'Login failed' }, { status: 500 })
+    return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
   }
 }
